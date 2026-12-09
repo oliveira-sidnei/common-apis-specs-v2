@@ -1,0 +1,1416 @@
+openapi: 3.0.3
+info:
+  title: Ecosys API (área da conta)
+  version: 1.0.0
+  description: 'Gerado de contrato-api-ecosys.md (08/12/2026). Os nomes de campo, tipos, rotas e status são o contrato do front Flutter. Base: API_URL (padrão http://localhost:8080/api).
+    /auth/refresh, /internal/* e /.well-known/* são decisões do back (DECISIONS.md).'
+servers:
+- url: http://localhost:8080/api
+security:
+- bearer: []
+tags:
+- name: auth
+- name: invites
+- name: account-home
+- name: subscription
+- name: notifications
+- name: internal
+paths:
+  /auth/login/code:
+    post:
+      operationId: A11_requestLoginCode
+      summary: A11 · envia o código de 6 dígitos do login
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Limite de envios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: &id003
+                email: &id001
+                  type: string
+                  format: email
+              required:
+              - email
+              additionalProperties: false
+  /auth/login/verify:
+    post:
+      operationId: A12_verifyLoginCode
+      summary: A12 · confere o código sem gastá-lo
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: *id001
+                code: &id002
+                  type: string
+              required:
+              - email
+              - code
+              additionalProperties: false
+  /auth/login:
+    post:
+      operationId: A1_login
+      summary: A1 · entra (código + senha)
+      tags:
+      - auth
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: *id001
+                code: *id002
+                password: *id002
+              required:
+              - email
+              - code
+              - password
+              additionalProperties: false
+  /auth/me:
+    get:
+      operationId: A2_me
+      summary: A2 · usuário da sessão
+      tags:
+      - auth
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/logout:
+    post:
+      operationId: A3_logout
+      summary: A3 · encerra a sessão
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/refresh:
+    post:
+      operationId: AR_refresh
+      summary: Renova a sessão (decisão D-E01, padrão do contrato)
+      tags:
+      - auth
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token: *id002
+              required:
+              - refresh_token
+              additionalProperties: false
+  /auth/forgot-password:
+    post:
+      operationId: A4_forgotPassword
+      summary: A4 · pede o link de nova senha (sempre 204)
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '429':
+          description: Limite de envios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: *id003
+              required:
+              - email
+              additionalProperties: false
+  /auth/set-new-password:
+    post:
+      operationId: A5_setNewPassword
+      summary: A5 · define a senha pelo token do link
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: *id002
+                password: *id002
+              required:
+              - token
+              - password
+              additionalProperties: false
+  /invites/{token}:
+    get:
+      operationId: A6_getInvite
+      summary: A6 · mostra o convite
+      tags:
+      - invites
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema: *id002
+  /invites/{token}/accept:
+    post:
+      operationId: A7_acceptInvite
+      summary: A7 · aceita o convite e define a senha
+      tags:
+      - invites
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password: *id002
+              required:
+              - password
+              additionalProperties: false
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema: *id002
+  /auth/register/code:
+    post:
+      operationId: A8_requestRegisterCode
+      summary: A8 · envia o código do cadastro
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '409':
+          description: Conflito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Limite de envios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name: *id002
+                last_name: *id002
+                email: *id001
+              required:
+              - first_name
+              - last_name
+              - email
+              additionalProperties: false
+  /auth/register/verify:
+    post:
+      operationId: A9_verifyRegisterCode
+      summary: A9 · confere o código do cadastro sem gastá-lo
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: *id001
+                code: *id002
+              required:
+              - email
+              - code
+              additionalProperties: false
+  /auth/register:
+    post:
+      operationId: A10_register
+      summary: A10 · cria a conta
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '409':
+          description: Conflito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name: *id002
+                last_name: *id002
+                email: *id001
+                code: *id002
+                password: *id002
+              required:
+              - first_name
+              - last_name
+              - email
+              - code
+              - password
+              additionalProperties: false
+  /auth/me/organizations:
+    get:
+      operationId: C1_myOrganizations
+      summary: C1 · organizações da pessoa
+      tags:
+      - account-home
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountOrganization'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users/me:
+    patch:
+      operationId: C2_updateName
+      summary: C2 · altera nome e sobrenome
+      tags:
+      - account-home
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name: *id002
+                last_name: *id002
+              required:
+              - first_name
+              - last_name
+              additionalProperties: false
+  /users/me/email:
+    put:
+      operationId: C3_updateEmail
+      summary: C3 · troca o e-mail
+      tags:
+      - account-home
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: *id003
+              required:
+              - email
+              additionalProperties: false
+  /users/me/password:
+    put:
+      operationId: C4_updatePassword
+      summary: C4 · troca a senha
+      tags:
+      - account-home
+      responses:
+        '204':
+          description: Sucesso
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                current_password: *id002
+                new_password: *id002
+              required:
+              - current_password
+              - new_password
+              additionalProperties: false
+  /auth/organizations/{account_sys_id}/enter:
+    post:
+      operationId: C5_enterOrganization
+      summary: C5 · entra no sistema da organização
+      tags:
+      - account-home
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: account_sys_id
+        in: path
+        required: true
+        schema: &id004
+          type: string
+          format: uuid
+  /account/plans:
+    get:
+      operationId: P1_plans
+      summary: P1 · planos das organizações da conta
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Plan'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /account/plans/{account_sys_id}/prices:
+    get:
+      operationId: P2_prices
+      summary: P2 · tabela de preços da organização
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceTable'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: account_sys_id
+        in: path
+        required: true
+        schema: *id004
+  /account/plans/{account_sys_id}:
+    put:
+      operationId: P3_changePlan
+      summary: P3 · altera o plano
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resources:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ResourceQty'
+              required:
+              - resources
+              additionalProperties: false
+      parameters:
+      - name: account_sys_id
+        in: path
+        required: true
+        schema: *id004
+  /account/organizations/{account_sys_id}:
+    patch:
+      operationId: P4_renameOrganization
+      summary: P4 · renomeia a organização
+      tags:
+      - subscription
+      responses:
+        '204':
+          description: Sucesso
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organization_name: *id002
+              required:
+              - organization_name
+              additionalProperties: false
+      parameters:
+      - name: account_sys_id
+        in: path
+        required: true
+        schema: *id004
+  /account/invoices:
+    get:
+      operationId: P5_invoices
+      summary: P5 · faturas da conta, mais recente primeiro
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invoice'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /account/contractor:
+    get:
+      operationId: P6_getContractor
+      summary: P6 · dados do contratante
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contractor'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: P7_putContractor
+      summary: P7 · grava o contratante
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contractor'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contractor'
+  /notifications:
+    get:
+      operationId: N1_notifications
+      summary: N1 · avisos dos últimos 90 dias, mais recente primeiro
+      tags:
+      - notifications
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notifications/{id}/read:
+    put:
+      operationId: N2_readNotification
+      summary: N2 · marca um aviso como lido
+      tags:
+      - notifications
+      responses:
+        '204':
+          description: Sucesso
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+  /notifications/read-all:
+    post:
+      operationId: N3_readAll
+      summary: N3 · marca todos como lidos
+      tags:
+      - notifications
+      responses:
+        '204':
+          description: Sucesso
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /internal/organizations/{account_sys_id}/invites:
+    post:
+      operationId: I1_createInvite
+      summary: I1 · cria convite (chamado pelo sistema da organização; D-E05)
+      tags:
+      - internal
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_sys_user_id: *id004
+                  expires_at: &id005
+                    type: string
+                    format: date-time
+                    nullable: true
+                required:
+                - account_sys_user_id
+                - expires_at
+                additionalProperties: false
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Não existe, vencido ou já usado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                first_name: *id002
+                last_name: *id002
+                account_sys_user_profile_id: *id004
+              required:
+              - email
+              - first_name
+              - last_name
+              - account_sys_user_profile_id
+              additionalProperties: false
+      parameters:
+      - name: account_sys_id
+        in: path
+        required: true
+        schema: *id004
+  /.well-known/jwks.json:
+    get:
+      operationId: JWKS
+      summary: Chaves públicas dos tokens (para o sistema da organização validar o token de C5/A7)
+      tags:
+      - internal
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+      security: []
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ProfileType:
+      type: string
+      enum:
+      - MANAGER
+      - SERVICE_DESK
+      - SERVICE_PROVIDER
+    InvoiceStatus:
+      type: string
+      enum:
+      - PAYABLE
+      - PAID
+      - OVERDUE
+      - REFUNDED
+      - CANCELED
+    ContractorType:
+      type: string
+      enum:
+      - LEGAL_ENTITY
+      - PERSON
+    ErrorAction:
+      type: string
+      enum:
+      - LOGOUT
+      - REDIRECT
+      - NONE
+    Error:
+      type: object
+      properties:
+        timestamp: *id005
+        status:
+          type: integer
+        error: *id002
+        message: *id002
+        path: *id002
+        action:
+          $ref: '#/components/schemas/ErrorAction'
+        validationErrors:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - REQUIRED
+            - INVALID
+            - WEAK
+            - INCORRECT
+            - BELOW_USAGE
+          nullable: true
+      required:
+      - timestamp
+      - status
+      - error
+      - message
+      - path
+      - action
+      additionalProperties: false
+      description: Envelope de erro (contrato, Convenções)
+    User:
+      type: object
+      properties:
+        id: *id004
+        first_name: *id002
+        last_name: *id002
+        email: *id002
+        photo_url: &id009
+          type: string
+          nullable: true
+      required:
+      - id
+      - first_name
+      - last_name
+      - email
+      additionalProperties: false
+    Membership:
+      type: object
+      nullable: true
+      properties:
+        account_sys_id: *id004
+        organization_name: *id002
+        sys_name: *id002
+        profile_type:
+          $ref: '#/components/schemas/ProfileType'
+        profile_description: *id002
+        permissions:
+          type: array
+          items: *id002
+      required:
+      - account_sys_id
+      - organization_name
+      - sys_name
+      - profile_type
+      - profile_description
+      - permissions
+      additionalProperties: false
+    Session:
+      type: object
+      properties:
+        access_token: *id002
+        refresh_token: *id002
+        user:
+          $ref: '#/components/schemas/User'
+        membership:
+          type: object
+          allOf:
+          - $ref: '#/components/schemas/Membership'
+          nullable: true
+      required:
+      - access_token
+      - refresh_token
+      - user
+      additionalProperties: false
+    Invite:
+      type: object
+      properties:
+        token: *id002
+        email: *id002
+        first_name: *id002
+        last_name: *id002
+        organization_name: *id002
+        sys_name: *id002
+        profile_type:
+          $ref: '#/components/schemas/ProfileType'
+        profile_description: *id002
+        invited_by_name: *id002
+        expires_at: *id005
+      required:
+      - token
+      - email
+      - first_name
+      - last_name
+      - organization_name
+      - sys_name
+      - profile_type
+      - profile_description
+      - invited_by_name
+      - expires_at
+      additionalProperties: false
+    AccountOrganization:
+      type: object
+      properties:
+        id: *id004
+        organization_name: *id002
+        sys_name: *id002
+        profile_description: *id002
+      required:
+      - id
+      - organization_name
+      - sys_name
+      - profile_description
+      additionalProperties: false
+    PlanResource:
+      type: object
+      properties:
+        sys_resource_code: *id002
+        description: *id002
+        qty:
+          type: integer
+        qty_used: &id008
+          type: number
+      required:
+      - sys_resource_code
+      - description
+      - qty
+      - qty_used
+      additionalProperties: false
+    ResourceQty:
+      type: object
+      properties:
+        sys_resource_code: *id002
+        qty:
+          type: integer
+          minimum: 0
+      required:
+      - sys_resource_code
+      - qty
+      additionalProperties: false
+    PendingChange:
+      type: object
+      nullable: true
+      properties:
+        value_cents: &id006
+          type: integer
+          format: int64
+        starts_on: &id007
+          type: string
+          format: date
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceQty'
+      required:
+      - value_cents
+      - starts_on
+      - resources
+      additionalProperties: false
+    Plan:
+      type: object
+      properties:
+        account_sys_id: *id004
+        organization_name: *id002
+        value_cents: *id006
+        subscribed_at: *id005
+        next_due_date: *id007
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanResource'
+        pending_change:
+          type: object
+          allOf:
+          - $ref: '#/components/schemas/PendingChange'
+          nullable: true
+      required:
+      - account_sys_id
+      - organization_name
+      - value_cents
+      - subscribed_at
+      - next_due_date
+      - resources
+      additionalProperties: false
+    VolumeDiscount:
+      type: object
+      properties:
+        from:
+          type: integer
+        to:
+          type: integer
+        discount_percent: *id008
+      required:
+      - from
+      - to
+      - discount_percent
+      additionalProperties: false
+    ResourcePrice:
+      type: object
+      properties:
+        sys_resource_code: *id002
+        description: *id002
+        price_cents: *id006
+        volume_discounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/VolumeDiscount'
+      required:
+      - sys_resource_code
+      - description
+      - price_cents
+      - volume_discounts
+      additionalProperties: false
+    PriceTable:
+      type: object
+      properties:
+        account_sys_id: *id004
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourcePrice'
+      required:
+      - account_sys_id
+      - resources
+      additionalProperties: false
+    Invoice:
+      type: object
+      properties:
+        id: *id004
+        account_sys_id:
+          type: string
+          format: uuid
+          nullable: true
+        organization_name: *id002
+        period_start: *id007
+        period_end: *id007
+        is_upgrade: &id010
+          type: boolean
+        value_cents: *id006
+        due_date: *id007
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        payment_code: *id009
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        file_url: *id009
+      required:
+      - id
+      - organization_name
+      - period_start
+      - period_end
+      - is_upgrade
+      - value_cents
+      - due_date
+      - status
+      additionalProperties: false
+    Contractor:
+      type: object
+      properties:
+        contractor_type:
+          $ref: '#/components/schemas/ContractorType'
+        gov_name: *id002
+        gov_code: *id002
+        zip_code: *id009
+        street: *id009
+        number: *id009
+        complement: *id009
+        neighborhood: *id009
+        city: *id009
+        state: *id009
+        country: *id002
+        responsible_first_name: *id009
+        responsible_last_name: *id009
+        responsible_phone: *id009
+        responsible_email: *id002
+      required:
+      - contractor_type
+      - gov_name
+      - gov_code
+      - country
+      - responsible_email
+      additionalProperties: false
+    Notification:
+      type: object
+      properties:
+        id: *id004
+        account_sys_id:
+          type: string
+          format: uuid
+          nullable: true
+        title: *id002
+        text: *id009
+        link: *id009
+        created_at: *id005
+        open: *id010
+      required:
+      - id
+      - title
+      - created_at
+      - open
+      additionalProperties: false

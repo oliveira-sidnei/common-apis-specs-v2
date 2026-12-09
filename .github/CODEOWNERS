@@ -1,0 +1,7 @@
+# Dono de cada pasta de produto — a revisão de contrato exige o dono do
+# produto (PO), o back e o front, como no README ("Como mudar um contrato").
+#
+# Preencha com os usuários do GitHub quando os times forem definidos.
+# Formato: <caminho> <@dono1> <@dono2> ...
+#
+# /ecosys/  PO_ECOSYS  TIME_BACK  TIME_FRONT

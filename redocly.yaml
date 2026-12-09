@@ -1,0 +1,9 @@
+# Regras do lint (redocly lint). Ajuste por produto se precisar.
+extends:
+  - recommended
+rules:
+  # o envelope de erro do contrato vale para todos os 4xx; nem toda rota lista todos
+  operation-4xx-response: warn
+  # rotas públicas declaram security: [] de propósito
+  security-defined: error
+  no-server-example.com: off

@@ -1,0 +1,110 @@
+name: Contracts
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: redocly lint em todos os produtos
+        run: |
+          set -e
+          for spec in */openapi.yaml; do
+            echo "== $spec =="
+            npx --yes @redocly/cli@1.25.11 lint "$spec"
+          done
+
+  breaking:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # precisa da main para comparar
+
+      - name: Go (para o oasdiff)
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Instala oasdiff
+        run: go install github.com/oasdiff/oasdiff@latest
+
+      - name: Breaking sem subir a versão maior falha
+        run: |
+          set -e
+          git fetch origin main --depth=1
+          failed=0
+          for spec in */openapi.yaml; do
+            echo "== $spec =="
+            base=$(mktemp --suffix=.yaml)
+            if ! git show "origin/main:$spec" > "$base" 2>/dev/null; then
+              echo "novo contrato, sem versão anterior na main — ok"
+              continue
+            fi
+            if oasdiff breaking "$base" "$spec" --format text; then
+              echo "sem mudanças quebradiças"
+              continue
+            fi
+            old_major=$(python3 -c "import re,sys; t=open('$base').read(); print(re.search(r'^\s*version:\s*\"?([0-9]+)', t, re.M).group(1))")
+            new_major=$(python3 -c "import re,sys; t=open('$spec').read(); print(re.search(r'^\s*version:\s*\"?([0-9]+)', t, re.M).group(1))")
+            if [ "$new_major" -le "$old_major" ]; then
+              echo "::error file=$spec::mudança quebradiça sem subir a versão MAIOR ($old_major -> $new_major)"
+              failed=1
+            else
+              echo "mudança quebradiça com versão maior nova — ok ($old_major -> $new_major)"
+            fi
+          done
+          exit $failed
+
+  docs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gera a documentação de cada produto
+        run: |
+          set -e
+          mkdir -p site
+          for spec in */openapi.yaml; do
+            produto=$(dirname "$spec")
+            echo "== $produto =="
+            npx --yes @redocly/cli@1.25.11 build-docs "$spec" \
+              --output "site/$produto/index.html"
+          done
+
+      - name: Índice com a lista de produtos
+        run: |
+          {
+            echo '<!doctype html><html lang="pt-BR"><meta charset="utf-8">'
+            echo '<title>common-api-specs</title>'
+            echo '<h1>Contratos de API</h1><ul>'
+            for dir in site/*/; do
+              produto=$(basename "$dir")
+              echo "<li><a href=\"$produto/\">$produto</a></li>"
+            done
+            echo '</ul></html>'
+          } > site/index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
