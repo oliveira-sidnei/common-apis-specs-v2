@@ -56,7 +56,7 @@ flowchart LR
 - **Back-end** (ex.: `ecosys-back-end`): este repositório entra como **submódulo git** em `contracts/`, fixado na tag que o back implementa. Os testes do back validam as rotas e as respostas contra `contracts/<produto>/openapi.yaml`.
 
   ```bash
-  git submodule add https://github.com/ninho-ventures/common-api-specs.git contracts
+  git submodule add https://github.com/oliveira-sidnei/common-apis-specs-v2.git contracts
   cd contracts && git checkout ecosys-v1.0.0
   ```
 
