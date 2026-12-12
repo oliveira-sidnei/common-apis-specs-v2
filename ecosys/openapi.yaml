@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
   title: Ecosys API (área da conta)
-  version: 1.0.0
-  description: 'Gerado de contrato-api-ecosys.md (08/12/2026). Os nomes de campo, tipos, rotas e status são o contrato do front Flutter. Base: API_URL (padrão http://localhost:8080/api).
-    /auth/refresh, /internal/* e /.well-known/* são decisões do back (DECISIONS.md).'
+  version: 2.0.0
+  description: 'Gerado de contrato-api-ecosys.md (11/12/2026). Os nomes de campo, tipos, rotas e status são o contrato do front Flutter. Base: API_URL (padrão http://localhost:8080/api).
+    /auth/refresh, /internal/* e /.well-known/* são decisões do back (DECISIONS.md). Quebras da 2.0.0 no CHANGELOG.'
 servers:
 - url: http://localhost:8080/api
 security:
@@ -19,7 +19,7 @@ paths:
   /auth/login/code:
     post:
       operationId: A11_requestLoginCode
-      summary: A11 · envia o código de 6 dígitos do login
+      summary: A11 · envia o código de 6 dígitos do login (404 sem conta)
       tags:
       - auth
       responses:
@@ -44,8 +44,8 @@ paths:
           application/json:
             schema:
               type: object
-              properties: &id003
-                email: &id001
+              properties:
+                email:
                   type: string
                   format: email
               required:
@@ -74,8 +74,10 @@ paths:
             schema:
               type: object
               properties:
-                email: *id001
-                code: &id002
+                email:
+                  type: string
+                  format: email
+                code:
                   type: string
               required:
               - email
@@ -114,9 +116,13 @@ paths:
             schema:
               type: object
               properties:
-                email: *id001
-                code: *id002
-                password: *id002
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                password:
+                  type: string
               required:
               - email
               - code
@@ -165,7 +171,7 @@ paths:
   /auth/refresh:
     post:
       operationId: AR_refresh
-      summary: Renova a sessão (decisão D-E01, padrão do contrato)
+      summary: Renova a sessão (padrão do contrato, Decisões em aberto)
       tags:
       - auth
       responses:
@@ -195,7 +201,8 @@ paths:
             schema:
               type: object
               properties:
-                refresh_token: *id002
+                refresh_token:
+                  type: string
               required:
               - refresh_token
               additionalProperties: false
@@ -221,14 +228,17 @@ paths:
           application/json:
             schema:
               type: object
-              properties: *id003
+              properties:
+                email:
+                  type: string
+                  format: email
               required:
               - email
               additionalProperties: false
   /auth/set-new-password:
     post:
       operationId: A5_setNewPassword
-      summary: A5 · define a senha pelo token do link
+      summary: A5 · troca a senha pelo token do e-mail
       tags:
       - auth
       responses:
@@ -254,16 +264,150 @@ paths:
             schema:
               type: object
               properties:
-                token: *id002
-                password: *id002
+                token:
+                  type: string
+                password:
+                  type: string
               required:
               - token
               - password
               additionalProperties: false
+  /auth/register/code:
+    post:
+      operationId: A8_requestRegisterCode
+      summary: A8 · envia o código de 6 dígitos do cadastro (404 sem convite)
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '404':
+          description: E-mail sem convite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Limite de envios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+              required:
+              - first_name
+              - last_name
+              - email
+              additionalProperties: false
+  /auth/register/verify:
+    post:
+      operationId: A9_verifyRegisterCode
+      summary: A9 · confere o código sem gastá-lo
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+              required:
+              - email
+              - code
+              additionalProperties: false
+  /auth/register:
+    post:
+      operationId: A10_register
+      summary: A10 · conclui o cadastro (completa o usuário do convite, sem sessão)
+      tags:
+      - auth
+      responses:
+        '204':
+          description: Sucesso
+        '404':
+          description: E-mail sem convite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflito
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                password:
+                  type: string
+              required:
+              - first_name
+              - last_name
+              - email
+              - code
+              - password
+              additionalProperties: false
   /invites/{token}:
     get:
-      operationId: A6_getInvite
-      summary: A6 · mostra o convite
+      operationId: A6_showInvite
+      summary: A6 · mostra o convite (organização e se é do dono)
       tags:
       - invites
       responses:
@@ -284,22 +428,25 @@ paths:
       - name: token
         in: path
         required: true
-        schema: *id002
+        schema:
+          type: string
   /invites/{token}/accept:
     post:
       operationId: A7_acceptInvite
-      summary: A7 · aceita o convite e define a senha
+      summary: A7 · aceita o convite com nome e senha (sem sessão)
       tags:
       - invites
       responses:
-        '200':
+        '204':
           description: Sucesso
+        '404':
+          description: Convite inválido ou já usado
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Session'
-        '404':
-          description: Não existe, vencido ou já usado
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: O e-mail já tem conta
           content:
             application/json:
               schema:
@@ -311,50 +458,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                password: *id002
-              required:
-              - password
-              additionalProperties: false
       parameters:
       - name: token
         in: path
         required: true
-        schema: *id002
-  /auth/register/code:
-    post:
-      operationId: A8_requestRegisterCode
-      summary: A8 · envia o código do cadastro
-      tags:
-      - auth
-      responses:
-        '204':
-          description: Sucesso
-        '409':
-          description: Conflito
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Validação (validationErrors)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Limite de envios
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      security: []
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -362,88 +471,21 @@ paths:
             schema:
               type: object
               properties:
-                first_name: *id002
-                last_name: *id002
-                email: *id001
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                password:
+                  type: string
               required:
               - first_name
               - last_name
-              - email
-              additionalProperties: false
-  /auth/register/verify:
-    post:
-      operationId: A9_verifyRegisterCode
-      summary: A9 · confere o código do cadastro sem gastá-lo
-      tags:
-      - auth
-      responses:
-        '204':
-          description: Sucesso
-        '422':
-          description: Validação (validationErrors)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                email: *id001
-                code: *id002
-              required:
-              - email
-              - code
-              additionalProperties: false
-  /auth/register:
-    post:
-      operationId: A10_register
-      summary: A10 · cria a conta
-      tags:
-      - auth
-      responses:
-        '204':
-          description: Sucesso
-        '409':
-          description: Conflito
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Validação (validationErrors)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                first_name: *id002
-                last_name: *id002
-                email: *id001
-                code: *id002
-                password: *id002
-              required:
-              - first_name
-              - last_name
-              - email
-              - code
               - password
               additionalProperties: false
   /auth/me/organizations:
     get:
       operationId: C1_myOrganizations
-      summary: C1 · organizações da pessoa
+      summary: C1 · organizações da conta (inclusive vínculos inativos)
       tags:
       - account-home
       responses:
@@ -470,7 +512,7 @@ paths:
   /users/me:
     patch:
       operationId: C2_updateName
-      summary: C2 · altera nome e sobrenome
+      summary: C2 · troca nome e sobrenome
       tags:
       - account-home
       responses:
@@ -482,12 +524,6 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           description: Sem sessão ou credencial errada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Sem permissão
           content:
             application/json:
               schema:
@@ -505,8 +541,10 @@ paths:
             schema:
               type: object
               properties:
-                first_name: *id002
-                last_name: *id002
+                first_name:
+                  type: string
+                last_name:
+                  type: string
               required:
               - first_name
               - last_name
@@ -514,7 +552,7 @@ paths:
   /users/me/email:
     put:
       operationId: C3_updateEmail
-      summary: C3 · troca o e-mail
+      summary: C3 · troca o e-mail de login
       tags:
       - account-home
       responses:
@@ -526,12 +564,6 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           description: Sem sessão ou credencial errada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Sem permissão
           content:
             application/json:
               schema:
@@ -554,14 +586,17 @@ paths:
           application/json:
             schema:
               type: object
-              properties: *id003
+              properties:
+                email:
+                  type: string
+                  format: email
               required:
               - email
               additionalProperties: false
   /users/me/password:
     put:
       operationId: C4_updatePassword
-      summary: C4 · troca a senha
+      summary: C4 · troca a senha (atual + nova)
       tags:
       - account-home
       responses:
@@ -569,12 +604,6 @@ paths:
           description: Sucesso
         '401':
           description: Sem sessão ou credencial errada
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Sem permissão
           content:
             application/json:
               schema:
@@ -592,8 +621,10 @@ paths:
             schema:
               type: object
               properties:
-                current_password: *id002
-                new_password: *id002
+                current_password:
+                  type: string
+                new_password:
+                  type: string
               required:
               - current_password
               - new_password
@@ -601,7 +632,7 @@ paths:
   /auth/organizations/{account_sys_id}/enter:
     post:
       operationId: C5_enterOrganization
-      summary: C5 · entra no sistema da organização
+      summary: C5 · abre sessão na organização (403 com vínculo inativo)
       tags:
       - account-home
       responses:
@@ -627,13 +658,13 @@ paths:
       - name: account_sys_id
         in: path
         required: true
-        schema: &id004
+        schema:
           type: string
           format: uuid
   /account/plans:
     get:
-      operationId: P1_plans
-      summary: P1 · planos das organizações da conta
+      operationId: P1_listPlans
+      summary: P1 · um plano vigente por organização contratada
       tags:
       - subscription
       responses:
@@ -659,8 +690,8 @@ paths:
                 $ref: '#/components/schemas/Error'
   /account/plans/{account_sys_id}/prices:
     get:
-      operationId: P2_prices
-      summary: P2 · tabela de preços da organização
+      operationId: P2_planPrices
+      summary: P2 · faixas de preço por recurso (unit_price_cents já com desconto)
       tags:
       - subscription
       responses:
@@ -669,7 +700,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PriceTable'
+                $ref: '#/components/schemas/PlanPrices'
         '401':
           description: Sem sessão ou credencial errada
           content:
@@ -692,11 +723,13 @@ paths:
       - name: account_sys_id
         in: path
         required: true
-        schema: *id004
+        schema:
+          type: string
+          format: uuid
   /account/plans/{account_sys_id}:
     put:
       operationId: P3_changePlan
-      summary: P3 · altera o plano
+      summary: P3 · altera as quantidades (aumento na hora, redução agendada)
       tags:
       - subscription
       responses:
@@ -730,6 +763,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - name: account_sys_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         required: true
         content:
@@ -744,11 +784,6 @@ paths:
               required:
               - resources
               additionalProperties: false
-      parameters:
-      - name: account_sys_id
-        in: path
-        required: true
-        schema: *id004
   /account/organizations/{account_sys_id}:
     patch:
       operationId: P4_renameOrganization
@@ -782,6 +817,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - name: account_sys_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         required: true
         content:
@@ -789,18 +831,14 @@ paths:
             schema:
               type: object
               properties:
-                organization_name: *id002
+                organization_name:
+                  type: string
               required:
               - organization_name
               additionalProperties: false
-      parameters:
-      - name: account_sys_id
-        in: path
-        required: true
-        schema: *id004
   /account/invoices:
     get:
-      operationId: P5_invoices
+      operationId: P5_listInvoices
       summary: P5 · faturas da conta, mais recente primeiro
       tags:
       - subscription
@@ -825,10 +863,110 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /account/invoices/{id}:
+    get:
+      operationId: P8_getInvoice
+      summary: 'P8 · fatura digital (dados do gateway: Pix, boleto, cartão)'
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: A fatura não é da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /account/invoices/{id}/credit-card:
+    post:
+      operationId: P9_payInvoiceCard
+      summary: P9 · paga a fatura com o token de cartão do gateway (nunca dados do cartão)
+      tags:
+      - subscription
+      responses:
+        '200':
+          description: Fatura paga
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '401':
+          description: Sem sessão ou credencial errada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sem permissão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: A fatura não é da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: A fatura não está em aberto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Cartão recusado (validationErrors.card_token = DECLINED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                card_token:
+                  type: string
+              required:
+              - card_token
+              additionalProperties: false
   /account/contractor:
     get:
       operationId: P6_getContractor
-      summary: P6 · dados do contratante
+      summary: P6 · dados do contratante (404 = formulário vazio)
       tags:
       - subscription
       responses:
@@ -858,7 +996,7 @@ paths:
                 $ref: '#/components/schemas/Error'
     put:
       operationId: P7_putContractor
-      summary: P7 · grava o contratante
+      summary: P7 · grava o contratante (sending_invoices_email obrigatório)
       tags:
       - subscription
       responses:
@@ -956,7 +1094,9 @@ paths:
       - name: id
         in: path
         required: true
-        schema: *id004
+        schema:
+          type: string
+          format: uuid
   /notifications/read-all:
     post:
       operationId: N3_readAll
@@ -981,7 +1121,7 @@ paths:
   /internal/organizations/{account_sys_id}/invites:
     post:
       operationId: I1_createInvite
-      summary: I1 · cria convite (chamado pelo sistema da organização; D-E05)
+      summary: I1 · cria convite de usuário (chamado pelo sistema da organização; D-E05)
       tags:
       - internal
       responses:
@@ -992,8 +1132,10 @@ paths:
               schema:
                 type: object
                 properties:
-                  account_sys_user_id: *id004
-                  expires_at: &id005
+                  account_sys_user_id:
+                    type: string
+                    format: uuid
+                  expires_at:
                     type: string
                     format: date-time
                     nullable: true
@@ -1041,20 +1183,92 @@ paths:
                 email:
                   type: string
                   format: email
-                first_name: *id002
-                last_name: *id002
-                account_sys_user_profile_id: *id004
+                account_sys_user_profile_id:
+                  type: string
+                  format: uuid
               required:
               - email
-              - first_name
-              - last_name
               - account_sys_user_profile_id
               additionalProperties: false
       parameters:
       - name: account_sys_id
         in: path
         required: true
-        schema: *id004
+        schema:
+          type: string
+          format: uuid
+  /internal/accounts/{account_id}/owner-invite:
+    post:
+      operationId: I2_ownerInvite
+      summary: 'Interna (G6): cria o convite do dono da conta — a equipe chama depois de inserir a conta'
+      description: Rota interna autenticada por ECOSYS_INTERNAL_API_KEY (header X-Internal-Api-Key). Cria o ecosys_user sem senha, o vínculo admin na organização da conta e o invite_code, e manda o e-mail com o link.
+      tags:
+      - internal
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  account_sys_user_id:
+                    type: string
+                    format: uuid
+                  expires_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                required:
+                - account_sys_user_id
+                - expires_at
+                additionalProperties: false
+        '401':
+          description: Chave interna ausente ou inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conta não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: A pessoa já é dona/membro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Validação (validationErrors)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - internalKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+              - email
+              additionalProperties: false
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /.well-known/jwks.json:
     get:
       operationId: JWKS
@@ -1075,6 +1289,10 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    internalKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Api-Key
   schemas:
     ProfileType:
       type: string
@@ -1095,6 +1313,12 @@ components:
       enum:
       - LEGAL_ENTITY
       - PERSON
+    PaymentMethod:
+      type: string
+      enum:
+      - PIX
+      - BANK_SLIP
+      - CREDIT_CARD
     ErrorAction:
       type: string
       enum:
@@ -1104,12 +1328,17 @@ components:
     Error:
       type: object
       properties:
-        timestamp: *id005
+        timestamp:
+          type: string
+          format: date-time
         status:
           type: integer
-        error: *id002
-        message: *id002
-        path: *id002
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
         action:
           $ref: '#/components/schemas/ErrorAction'
         validationErrors:
@@ -1122,6 +1351,7 @@ components:
             - WEAK
             - INCORRECT
             - BELOW_USAGE
+            - DECLINED
           nullable: true
       required:
       - timestamp
@@ -1135,11 +1365,16 @@ components:
     User:
       type: object
       properties:
-        id: *id004
-        first_name: *id002
-        last_name: *id002
-        email: *id002
-        photo_url: &id009
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+        photo_url:
           type: string
           nullable: true
       required:
@@ -1152,28 +1387,39 @@ components:
       type: object
       nullable: true
       properties:
-        account_sys_id: *id004
-        organization_name: *id002
-        sys_name: *id002
+        account_sys_id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        sys_name:
+          type: string
         profile_type:
           $ref: '#/components/schemas/ProfileType'
-        profile_description: *id002
+        profile_description:
+          type: string
+        is_admin:
+          type: boolean
         permissions:
           type: array
-          items: *id002
+          items:
+            type: string
       required:
       - account_sys_id
       - organization_name
       - sys_name
       - profile_type
       - profile_description
+      - is_admin
       - permissions
       additionalProperties: false
     Session:
       type: object
       properties:
-        access_token: *id002
-        refresh_token: *id002
+        access_token:
+          type: string
+        refresh_token:
+          type: string
         user:
           $ref: '#/components/schemas/User'
         membership:
@@ -1189,50 +1435,64 @@ components:
     Invite:
       type: object
       properties:
-        token: *id002
-        email: *id002
-        first_name: *id002
-        last_name: *id002
-        organization_name: *id002
-        sys_name: *id002
+        token:
+          type: string
+        email:
+          type: string
+        organization_name:
+          type: string
+        sys_name:
+          type: string
         profile_type:
           $ref: '#/components/schemas/ProfileType'
-        profile_description: *id002
-        invited_by_name: *id002
-        expires_at: *id005
+        profile_description:
+          type: string
+        invited_by_name:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        is_owner:
+          type: boolean
       required:
       - token
       - email
-      - first_name
-      - last_name
       - organization_name
       - sys_name
       - profile_type
       - profile_description
       - invited_by_name
       - expires_at
+      - is_owner
       additionalProperties: false
     AccountOrganization:
       type: object
       properties:
-        id: *id004
-        organization_name: *id002
-        sys_name: *id002
-        profile_description: *id002
+        id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        sys_name:
+          type: string
+        is_enabled:
+          type: boolean
       required:
       - id
       - organization_name
       - sys_name
-      - profile_description
+      - is_enabled
       additionalProperties: false
     PlanResource:
       type: object
       properties:
-        sys_resource_code: *id002
-        description: *id002
+        sys_resource_code:
+          type: string
+        description:
+          type: string
         qty:
           type: integer
-        qty_used: &id008
+        qty_used:
           type: number
       required:
       - sys_resource_code
@@ -1243,7 +1503,8 @@ components:
     ResourceQty:
       type: object
       properties:
-        sys_resource_code: *id002
+        sys_resource_code:
+          type: string
         qty:
           type: integer
           minimum: 0
@@ -1255,10 +1516,10 @@ components:
       type: object
       nullable: true
       properties:
-        value_cents: &id006
+        value_cents:
           type: integer
           format: int64
-        starts_on: &id007
+        starts_on:
           type: string
           format: date
         resources:
@@ -1273,11 +1534,20 @@ components:
     Plan:
       type: object
       properties:
-        account_sys_id: *id004
-        organization_name: *id002
-        value_cents: *id006
-        subscribed_at: *id005
-        next_due_date: *id007
+        account_sys_id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        value_cents:
+          type: integer
+          format: int64
+        subscribed_at:
+          type: string
+          format: date-time
+        next_due_date:
+          type: string
+          format: date
         resources:
           type: array
           items:
@@ -1295,43 +1565,45 @@ components:
       - next_due_date
       - resources
       additionalProperties: false
-    VolumeDiscount:
+    PriceBand:
       type: object
       properties:
-        from:
+        qty_from:
           type: integer
-        to:
+        qty_to:
           type: integer
-        discount_percent: *id008
+          nullable: true
+        unit_price_cents:
+          type: integer
+          format: int64
       required:
-      - from
-      - to
-      - discount_percent
+      - qty_from
+      - qty_to
+      - unit_price_cents
       additionalProperties: false
-    ResourcePrice:
+    ResourceBands:
       type: object
       properties:
-        sys_resource_code: *id002
-        description: *id002
-        price_cents: *id006
-        volume_discounts:
+        sys_resource_code:
+          type: string
+        bands:
           type: array
           items:
-            $ref: '#/components/schemas/VolumeDiscount'
+            $ref: '#/components/schemas/PriceBand'
       required:
       - sys_resource_code
-      - description
-      - price_cents
-      - volume_discounts
+      - bands
       additionalProperties: false
-    PriceTable:
+    PlanPrices:
       type: object
       properties:
-        account_sys_id: *id004
+        account_sys_id:
+          type: string
+          format: uuid
         resources:
           type: array
           items:
-            $ref: '#/components/schemas/ResourcePrice'
+            $ref: '#/components/schemas/ResourceBands'
       required:
       - account_sys_id
       - resources
@@ -1339,29 +1611,62 @@ components:
     Invoice:
       type: object
       properties:
-        id: *id004
+        id:
+          type: string
+          format: uuid
         account_sys_id:
           type: string
           format: uuid
           nullable: true
-        organization_name: *id002
-        period_start: *id007
-        period_end: *id007
-        is_upgrade: &id010
+        organization_name:
+          type: string
+          nullable: true
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        is_upgrade:
           type: boolean
-        value_cents: *id006
-        due_date: *id007
+        value_cents:
+          type: integer
+          format: int64
+        due_date:
+          type: string
+          format: date
         status:
           $ref: '#/components/schemas/InvoiceStatus'
-        payment_code: *id009
+        gateway_qrcode_pix_payload:
+          type: string
+          nullable: true
+        gateway_qrcode_pix_encoded_image:
+          type: string
+          nullable: true
+        gateway_bank_slip_identification_field:
+          type: string
+          nullable: true
+        gateway_bank_slip_code:
+          type: string
+          nullable: true
         paid_at:
           type: string
           format: date-time
           nullable: true
-        file_url: *id009
+        refunded_at:
+          type: string
+          format: date-time
+          nullable: true
+        payment_method:
+          type: string
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethod'
+          nullable: true
+        file_url:
+          type: string
+          nullable: true
       required:
       - id
-      - organization_name
       - period_start
       - period_end
       - is_upgrade
@@ -1374,40 +1679,80 @@ components:
       properties:
         contractor_type:
           $ref: '#/components/schemas/ContractorType'
-        gov_name: *id002
-        gov_code: *id002
-        zip_code: *id009
-        street: *id009
-        number: *id009
-        complement: *id009
-        neighborhood: *id009
-        city: *id009
-        state: *id009
-        country: *id002
-        responsible_first_name: *id009
-        responsible_last_name: *id009
-        responsible_phone: *id009
-        responsible_email: *id002
+        gov_name:
+          type: string
+        gov_code:
+          type: string
+        zip_code:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        complement:
+          type: string
+          nullable: true
+        neighborhood:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        country:
+          type: string
+        responsible_first_name:
+          type: string
+          nullable: true
+        responsible_last_name:
+          type: string
+          nullable: true
+        responsible_phone:
+          type: string
+          nullable: true
+        responsible_email:
+          type: string
+          nullable: true
+        sending_invoices_email:
+          type: string
+        sending_tax_documents_email:
+          type: string
+          nullable: true
       required:
       - contractor_type
       - gov_name
       - gov_code
       - country
-      - responsible_email
+      - sending_invoices_email
       additionalProperties: false
     Notification:
       type: object
       properties:
-        id: *id004
+        id:
+          type: string
+          format: uuid
         account_sys_id:
           type: string
           format: uuid
           nullable: true
-        title: *id002
-        text: *id009
-        link: *id009
-        created_at: *id005
-        open: *id010
+        title:
+          type: string
+        text:
+          type: string
+          nullable: true
+        link:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        open:
+          type: boolean
       required:
       - id
       - title
